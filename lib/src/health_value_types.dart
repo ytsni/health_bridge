@@ -385,13 +385,13 @@ class ElectrocardiogramHealthValue extends HealthValue {
   @override
   bool operator ==(Object other) =>
       other is ElectrocardiogramHealthValue &&
-      voltageValues == other.voltageValues &&
+      listEquals(voltageValues, other.voltageValues) &&
       averageHeartRate == other.averageHeartRate &&
       samplingFrequency == other.samplingFrequency &&
       classification == other.classification;
 
   @override
-  int get hashCode => Object.hash(voltageValues, averageHeartRate, samplingFrequency, classification);
+  int get hashCode => Object.hash(Object.hashAll(voltageValues), averageHeartRate, samplingFrequency, classification);
 
   @override
   String toString() =>
