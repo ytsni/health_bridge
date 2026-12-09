@@ -25,8 +25,8 @@ class HealthDataWriter(
         mutableMapOf<String, MutableList<ExerciseRoute.Location>>()
 
     // Maps incoming recordingMethod int -> Metadata factory method.
-    // 0: unknown, 1: manual, 2: auto, 3: active (default unknown for others)
-    private fun buildMetadata(
+    // 0: unknown, 1: active, 2: auto, 3: manual (default unknown for others)
+    internal fun buildMetadata(
         recordingMethod: Int,
         clientRecordId: String? = null,
         clientRecordVersion: Long? = null,
@@ -872,11 +872,12 @@ class HealthDataWriter(
         private const val ACTIVITY_INTENSITY = "ACTIVITY_INTENSITY"
         private const val VO2_MAX = "VO2_MAX"
 
-        // Recording method mapping expected from Flutter side
+        // Dart's RecordingMethod.toInt(), which matches Health Connect's
+        // Metadata.RECORDING_METHOD_* values (upstream commit 00fca36).
         private const val RECORDING_METHOD_UNKNOWN = 0
-        private const val RECORDING_METHOD_MANUAL_ENTRY = 1
+        private const val RECORDING_METHOD_ACTIVELY_RECORDED = 1
         private const val RECORDING_METHOD_AUTOMATICALLY_RECORDED = 2
-        private const val RECORDING_METHOD_ACTIVELY_RECORDED = 3
+        private const val RECORDING_METHOD_MANUAL_ENTRY = 3
 
         // Sleep types
         private const val SLEEP_ASLEEP = "SLEEP_ASLEEP"
