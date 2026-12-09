@@ -250,16 +250,21 @@ class HealthPlugin(private var channel: MethodChannel? = null) :
         binding.addActivityResultListener(this)
         activity = binding.activity
 
-        val requestPermissionActivityContract =
-                PermissionController.createRequestPermissionResultContract()
-
         val launcher =
-                (activity as ComponentActivity).registerForActivityResult(
-                        requestPermissionActivityContract
-                ) { granted -> onHealthConnectPermissionCallback(granted) }
-        permissionRequestLifecycle.attach(
-                AndroidHealthConnectPermissionLauncher(launcher)
-        )
+                registerHealthConnectPermissionLauncher(binding.activity) { componentActivity ->
+                    AndroidHealthConnectPermissionLauncher(
+                            componentActivity.registerForActivityResult(
+                                    PermissionController.createRequestPermissionResultContract()
+                            ) { granted -> onHealthConnectPermissionCallback(granted) }
+                    )
+                }
+        if (launcher == null) {
+            // Without a launcher, permission requests reply false. A request still pending from
+            // before a configuration change can never complete, so it replies false now.
+            permissionRequestLifecycle.detachPermanently()
+        } else {
+            permissionRequestLifecycle.attach(launcher)
+        }
     }
 
     override fun onDetachedFromActivityForConfigChanges() {
@@ -453,6 +458,54 @@ class HealthPlugin(private var channel: MethodChannel? = null) :
         )
     }
 }
+
+/**
+ * Registers the Health Connect permission launcher with [activity], or returns null when it cannot.
+ *
+ * The launcher needs an androidx ComponentActivity (FlutterFragmentActivity, not FlutterActivity)
+ * that has not started yet. Both failures used to throw out of onAttachedToActivity, which the
+ * Flutter engine does not catch, and crash the app (upstream PR #511 and commit cc7000e).
+ */
+internal fun registerHealthConnectPermissionLauncher(
+        activity: Activity?,
+        register: (ComponentActivity) -> HealthConnectPermissionLauncher,
+): HealthConnectPermissionLauncher? {
+    val componentActivity = activity as? ComponentActivity
+    if (componentActivity == null) {
+        Log.e(
+                "FLUTTER_HEALTH",
+                "Host Activity ${activity?.javaClass?.name} does not extend " +
+                        "androidx.activity.ComponentActivity, so Health Connect permissions " +
+                        "cannot be requested. Make MainActivity extend FlutterFragmentActivity."
+        )
+        return null
+    }
+    return registerPermissionLauncherOrNull(componentActivity.javaClass.name) {
+        register(componentActivity)
+    }
+}
+
+/**
+ * Runs [register], returning null when the activity has already started:
+ * registerForActivityResult then throws IllegalStateException ("LifecycleOwners must call register
+ * before they are STARTED"), as when a FlutterFragment with a cached engine joins a running
+ * activity.
+ */
+internal fun registerPermissionLauncherOrNull(
+        activityName: String,
+        register: () -> HealthConnectPermissionLauncher,
+): HealthConnectPermissionLauncher? =
+        try {
+            register()
+        } catch (e: IllegalStateException) {
+            Log.e(
+                    "FLUTTER_HEALTH",
+                    "Cannot register the Health Connect permission launcher with $activityName, " +
+                            "so Health Connect permissions cannot be requested: ${e.message} " +
+                            "Attach the Flutter engine to the activity before it starts."
+            )
+            null
+        }
 
 internal interface HealthConnectPermissionLauncher {
     fun launch(permissions: Set<String>)
