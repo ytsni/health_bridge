@@ -1,3 +1,20 @@
+## 2.1.2
+
+### Fixed
+
+- `removeDuplicates` compares a point's metadata, and an ECG's voltages, by
+  content, so a point read twice is removed on iOS, where every sample carries
+  metadata (upstream 189fb70).
+- Android: the plugin no longer crashes when the host Activity is not a
+  ComponentActivity or the plugin attaches after the Activity started; it logs
+  the fix and permission requests reply false (upstream #511 and cc7000e).
+- Android: sleep stage reads return the stages that start in the range,
+  including those of a session that began up to 24 hours earlier, as on iOS.
+  A read from after midnight no longer misses the night, and an evening read
+  no longer returns stages after its end (upstream 98cb8b2).
+- Android: `writeHealthData` stores the recording method Dart passes; manual
+  and active were swapped (upstream 00fca36).
+
 ## 2.1.1
 
 ### Changed
