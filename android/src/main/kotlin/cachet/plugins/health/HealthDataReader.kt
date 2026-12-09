@@ -109,12 +109,31 @@ class HealthDataReader(
                         records.addAll(response.records)
                     }
 
+                    // A stage read also needs the sessions that began before the range.
+                    if (isSleepStageType(dataType)) {
+                        records.addAll(
+                            0,
+                            readSleepLookbackSessions(
+                                healthConnectClient,
+                                startTime,
+                                records.mapTo(mutableSetOf()) { it.metadata.id },
+                            ),
+                        )
+                    }
+
                     // Handle special cases
                     when (dataType) {
                         WORKOUT -> handleWorkoutData(records, recordingMethodsToFilter, healthConnectData)
                         SLEEP_SESSION, SLEEP_ASLEEP, SLEEP_AWAKE, SLEEP_AWAKE_IN_BED, 
                         SLEEP_LIGHT, SLEEP_DEEP, SLEEP_REM, SLEEP_OUT_OF_BED, SLEEP_UNKNOWN -> 
-                            handleSleepData(records, recordingMethodsToFilter, dataType, healthConnectData)
+                            handleSleepData(
+                                records,
+                                recordingMethodsToFilter,
+                                dataType,
+                                healthConnectData,
+                                stageRangeStart = startTime,
+                                stageRangeEnd = endTime,
+                            )
                         else -> {
                             val filteredRecords = recordingFilter.filterRecordsByRecordingMethods(
                                 recordingMethodsToFilter,
@@ -739,12 +758,17 @@ class HealthDataReader(
      * @param recordingMethodsToFilter Recording methods to exclude (empty list means no filtering)
      * @param dataType Specific sleep data type being requested
      * @param healthConnectData Mutable list to append processed sleep data
+     * @param stageRangeStart With [stageRangeEnd], keeps only the stages that start in the read's
+     * range, whichever session they belong to. Sessions themselves, and reads without a range
+     * (by UUID), are not filtered.
      */
     private fun handleSleepData(
         records: List<Record>,
         recordingMethodsToFilter: List<Int> = emptyList(),
         dataType: String,
-        healthConnectData: MutableList<Map<String, Any?>>
+        healthConnectData: MutableList<Map<String, Any?>>,
+        stageRangeStart: Instant? = null,
+        stageRangeEnd: Instant? = null,
     ) {
         val filteredRecords = if (recordingMethodsToFilter.isEmpty()) {
             records
@@ -763,7 +787,10 @@ class HealthDataReader(
                     )
                 } else {
                     for (recStage in rec.stages) {
-                        if (dataType == HealthConstants.mapSleepStageToType[recStage.stage]) {
+                        if (dataType == HealthConstants.mapSleepStageToType[recStage.stage] &&
+                            (stageRangeStart == null || stageRangeEnd == null ||
+                                sleepStageStartsIn(recStage, stageRangeStart, stageRangeEnd))
+                        ) {
                             healthConnectData.addAll(
                                 dataConverter.convertRecordStage(
                                     recStage,
