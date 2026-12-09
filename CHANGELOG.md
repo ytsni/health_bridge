@@ -1,3 +1,20 @@
+## 2.1.1
+
+### Changed
+
+- Updates the minimum supported SDK version to Flutter 3.44/Dart 3.12.
+- Android: migrates to built-in Kotlin. The plugin no longer applies the
+  Kotlin Gradle plugin; AGP 9 compiles its Kotlin sources, and a host with
+  `android.builtInKotlin=false` gets the Kotlin Gradle plugin from the
+  Flutter Gradle plugin.
+- Android: compiles against SDK 37 and moves to Health Connect client
+  `1.2.0-alpha06` (connect-testing `1.0.0-alpha04`), which needs a host on
+  AGP 9.1 or later with compileSdk 37.
+- Requires `device_info_plus` 13.3.0 or later, the first release that builds
+  under built-in Kotlin. 12.x applies the Kotlin Gradle plugin and fails an
+  AGP 9 build with built-in Kotlin enabled.
+- Example app: AGP 9.3.1, Gradle 9.5.0, built-in Kotlin, and compileSdk 37.
+
 ## 2.1.0
 
 ### Added

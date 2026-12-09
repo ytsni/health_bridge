@@ -1,18 +1,18 @@
 name: health_bridge
 description: Read and write health data from Apple HealthKit and Google Health Connect.
-version: 2.1.0
+version: 2.1.1
 repository: https://github.com/ytsni/health_bridge
 issue_tracker: https://github.com/ytsni/health_bridge/issues
 
 environment:
-  sdk: ">=3.8.0 <4.0.0"
-  flutter: ">=3.6.0"
+  sdk: ^3.12.0
+  flutter: ">=3.44.0"
 
 dependencies:
   flutter:
     sdk: flutter
   intl: '>=0.18.0 <0.21.0'
-  device_info_plus: '>=12.1.0 <14.0.0'
+  device_info_plus: '>=13.3.0 <14.0.0'
   json_annotation: ^4.9.0
 
 dev_dependencies:
